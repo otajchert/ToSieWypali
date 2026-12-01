@@ -2,6 +2,7 @@ package com.tsw.service;
 
 import com.tsw.dto.ProductImageResponse;
 import com.tsw.dto.ProductResponse;
+import com.tsw.exception.UnsupportedFileTypeException;
 import com.tsw.model.Product;
 import com.tsw.model.ProductImage;
 import com.tsw.repository.CartItemRepository;
@@ -27,10 +28,12 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -132,6 +135,42 @@ class ProductServiceStorageTest {
         assertEquals(newUrl, productCaptor.getValue().getPhoto());
         assertEquals(productId, response.id());
         assertEquals(newUrl, response.photo());
+    }
+
+    @Test
+    void addGalleryImageRejectsNonImageFile() {
+        FileUpload file = new FileUpload("page.html", "text/html", new byte[]{1});
+
+        assertThrows(UnsupportedFileTypeException.class,
+                () -> productService.addGalleryImage(UUID.randomUUID(), file));
+
+        verifyNoInteractions(fileStorage, productRepository, productImageRepository);
+    }
+
+    @Test
+    void setMainPhotoRejectsSvgWithoutDeletingOldPhoto() {
+        FileUpload file = new FileUpload("logo.svg", "image/svg+xml", new byte[]{1});
+
+        assertThrows(UnsupportedFileTypeException.class,
+                () -> productService.setMainPhoto(UUID.randomUUID(), file));
+
+        verifyNoInteractions(fileStorage, productRepository);
+    }
+
+    @Test
+    void addGalleryImageNormalizesExtensionCase() {
+        UUID productId = UUID.randomUUID();
+        FileUpload file = new FileUpload("PHOTO.JPG", "image/jpeg", new byte[]{1});
+
+        when(productRepository.findById(productId)).thenReturn(Optional.of(product(productId)));
+        when(fileStorage.upload(any(FileUpload.class), any(String.class))).thenReturn("/uploads/products/x.jpg");
+        when(productImageRepository.save(any(ProductImage.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        productService.addGalleryImage(productId, file);
+
+        ArgumentCaptor<String> pathCaptor = ArgumentCaptor.forClass(String.class);
+        verify(fileStorage).upload(any(FileUpload.class), pathCaptor.capture());
+        assertProductPath(pathCaptor.getValue(), ".jpg");
     }
 
     private Product product(UUID id) {

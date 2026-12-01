@@ -286,7 +286,7 @@ function ProductFormPage() {
                             <label>Główne zdjęcie</label>
                             <input
                                 type="file"
-                                accept="image/*"
+                                accept=".jpg,.jpeg,.png,.webp,.gif"
                                 onChange={e => setMainPhotoFile(e.target.files[0] || null)}
                             />
                             {(mainPhotoPreview || form.mainPhotoUrl) && (
@@ -318,7 +318,7 @@ function ProductFormPage() {
                                 <div key={row.id} className="pf-gallery-row">
                                     <input
                                         type="file"
-                                        accept="image/*"
+                                        accept=".jpg,.jpeg,.png,.webp,.gif"
                                         onChange={e => setGalleryFile(row.id, e.target.files[0] || null)}
                                     />
                                     {newGalleryFiles.length > 1 && (

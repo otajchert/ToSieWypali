@@ -26,17 +26,23 @@ yarn-error.log*
 frontend/build/
 frontend/dist/
 
-# Environment variables
+# Environment variables and secrets
 .env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
 
-# Database
+
+# Database dumps
+*.sql
+!backend/src/main/resources/data.sql
+!database/migrations/*.sql
 *.sql.backup
+*.sql.gz
 *.db
-/backup_*.sql
 
 # OS
 .DS_Store

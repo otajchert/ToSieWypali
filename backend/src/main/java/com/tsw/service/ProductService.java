@@ -7,6 +7,7 @@ import com.tsw.dto.ProductResponse;
 import com.tsw.exception.ApiErrorCode;
 import com.tsw.exception.ProductInUseException;
 import com.tsw.exception.ResourceNotFoundException;
+import com.tsw.exception.UnsupportedFileTypeException;
 import com.tsw.model.Category;
 import com.tsw.model.Product;
 import com.tsw.model.ProductImage;
@@ -22,11 +23,14 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 
 @Service
 public class ProductService {
+
+    private static final Set<String> IMAGE_EXTENSIONS = Set.of(".jpg", ".jpeg", ".png", ".webp", ".gif");
 
     private final ProductRepository productRepository;
     private final ProductImageRepository productImageRepository;
@@ -91,9 +95,10 @@ public class ProductService {
     }
 
     public ProductImageResponse addGalleryImage(UUID productId, FileUpload file) {
+        String extension = imageExtension(file);
         Product product = getProduct(productId);
 
-        String publicUrl = saveFile(file, "products");
+        String publicUrl = saveFile(file, "products", extension);
 
         int nextOrder = product.getImages().stream()
                 .mapToInt(ProductImage::getSortOrder)
@@ -142,13 +147,14 @@ public class ProductService {
     }
 
     public ProductResponse setMainPhoto(UUID productId, FileUpload file) {
+        String extension = imageExtension(file);
         Product product = getProduct(productId);
 
         if (product.getPhoto() != null) {
             fileStorage.delete(product.getPhoto());
         }
 
-        String publicUrl = saveFile(file, "products");
+        String publicUrl = saveFile(file, "products", extension);
         product.setPhoto(publicUrl);
         return toResponse(productRepository.save(product));
     }
@@ -175,12 +181,19 @@ public class ProductService {
         product.setCategories(categories);
     }
 
-    private String saveFile(FileUpload file, String subdir) {
+    private String imageExtension(FileUpload file) {
         String originalName = file.originalFilename();
-        String ext = (originalName != null && originalName.contains("."))
-                ? originalName.substring(originalName.lastIndexOf('.'))
+        String extension = (originalName != null && originalName.contains("."))
+                ? originalName.substring(originalName.lastIndexOf('.')).toLowerCase(Locale.ROOT)
                 : "";
-        String objectPath = subdir + "/" + UUID.randomUUID() + ext;
+        if (!IMAGE_EXTENSIONS.contains(extension)) {
+            throw new UnsupportedFileTypeException();
+        }
+        return extension;
+    }
+
+    private String saveFile(FileUpload file, String subdir, String extension) {
+        String objectPath = subdir + "/" + UUID.randomUUID() + extension;
         return fileStorage.upload(file, objectPath);
     }
 

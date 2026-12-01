@@ -32,6 +32,7 @@ public enum ApiErrorCode {
     LAST_SHIPPING_METHOD_REQUIRED(HttpStatus.CONFLICT, "Last shipping method required"),
     DATA_CONFLICT(HttpStatus.CONFLICT, "Data conflict"),
     FILE_TOO_LARGE(HttpStatus.PAYLOAD_TOO_LARGE, "File too large"),
+    UNSUPPORTED_FILE_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Unsupported file type"),
     STORAGE_OPERATION_FAILED(HttpStatus.BAD_GATEWAY, "Storage operation failed"),
     ORDER_CONFIGURATION_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Order configuration error"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Internal server error");
