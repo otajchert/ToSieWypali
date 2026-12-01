@@ -18,14 +18,6 @@ function CreatorPage() {
                         <span className="option-label">Kreator Kafelków</span>
                         <span className="option-desc">Zaprojektuj swój unikalny kafelek</span>
                     </Link>
-
-                    <Link to="/kreator/kubki" className="creator-option">
-                        <div className="creator-preview">
-                            <img src={`${process.env.PUBLIC_URL}/mug-parts/miniature.svg`} alt="Kubek" className="creator-preview-img creator-preview-img--contain" />
-                        </div>
-                        <span className="option-label">Kreator Kubków</span>
-                        <span className="option-desc">Dobierz kształt i kolor kubka</span>
-                    </Link>
                 </div>
             </div>
         </div>

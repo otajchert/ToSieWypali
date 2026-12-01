@@ -23,7 +23,8 @@
 
 .creator-options {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 400px);
+    justify-content: center;
     gap: 32px;
 }
 
@@ -63,12 +64,6 @@
     border-radius: 4px;
 }
 
-/* mug miniature can have any artboard shape — show it whole */
-.creator-preview-img--contain {
-    object-fit: contain;
-    padding: 12%;
-}
-
 .option-label {
     font-family: 'Recoleta', serif;
     font-size: 1.25rem;
@@ -81,8 +76,3 @@
     color: #6b1e1a;
 }
 
-@media (max-width: 600px) {
-    .creator-options {
-        grid-template-columns: 1fr;
-    }
-}
