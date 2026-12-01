@@ -11,7 +11,7 @@ FROM eclipse-temurin:25-jre-noble
 RUN groupadd -r appuser && useradd -r -g appuser appuser
 WORKDIR /app
 COPY --from=build /app/target/*.jar app.jar
-RUN chown -R appuser:appuser /app
+RUN mkdir -p /app/uploads && chown -R appuser:appuser /app
 USER appuser
 
 EXPOSE 8080

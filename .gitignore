@@ -50,7 +50,7 @@ logs/
 # Docker
 docker-compose.override.yml
 
-# Local uploads (replaced by Supabase Storage)
+# Local uploads
 backend/uploads/
 
 # Testing

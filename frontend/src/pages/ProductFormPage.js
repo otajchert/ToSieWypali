@@ -1,8 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { readApiError } from '../apiErrors';
 import './ProductFormPage.css';
+
+let nextGalleryRowId = 0;
+const emptyGalleryRow = () => ({ id: nextGalleryRowId++, file: null });
 
 function ProductFormPage() {
     const { id } = useParams();
@@ -24,11 +27,21 @@ function ProductFormPage() {
     });
     const [categories, setCategories] = useState([]);
     const [existingImages, setExistingImages] = useState([]);
-    const [newGalleryUrls, setNewGalleryUrls] = useState(['']);
+    const [mainPhotoFile, setMainPhotoFile] = useState(null);
+    const [newGalleryFiles, setNewGalleryFiles] = useState(() => [emptyGalleryRow()]);
     const [loading, setLoading] = useState(isEdit);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState(null);
     const [savedProductId, setSavedProductId] = useState(null);
+
+    const mainPhotoPreview = useMemo(
+        () => mainPhotoFile ? URL.createObjectURL(mainPhotoFile) : null,
+        [mainPhotoFile]
+    );
+
+    useEffect(() => () => {
+        if (mainPhotoPreview) URL.revokeObjectURL(mainPhotoPreview);
+    }, [mainPhotoPreview]);
 
     useEffect(() => {
         fetch('/api/categories')
@@ -95,16 +108,31 @@ function ProductFormPage() {
         }
     }
 
-    function setGalleryUrl(index, value) {
-        setNewGalleryUrls(urls => urls.map((u, i) => i === index ? value : u));
+    function setGalleryFile(rowId, file) {
+        setNewGalleryFiles(rows => rows.map(row => row.id === rowId ? { ...row, file } : row));
     }
 
-    function addGalleryUrl() {
-        setNewGalleryUrls(urls => [...urls, '']);
+    function addGalleryFile() {
+        setNewGalleryFiles(rows => [...rows, emptyGalleryRow()]);
     }
 
-    function removeGalleryUrl(index) {
-        setNewGalleryUrls(urls => urls.filter((_, i) => i !== index));
+    function removeGalleryFile(rowId) {
+        setNewGalleryFiles(rows => rows.filter(row => row.id !== rowId));
+    }
+
+    async function uploadFile(url, file, fallbackMessage) {
+        const data = new FormData();
+        data.append('file', file);
+        const res = await fetch(url, {
+            method: 'POST',
+            headers: authHeader(),
+            body: data,
+        });
+        if (!res.ok) {
+            const apiError = await readApiError(res, fallbackMessage);
+            throw new Error(apiError.message);
+        }
+        return res.json();
     }
 
     async function handleSubmit(e) {
@@ -152,29 +180,26 @@ function ProductFormPage() {
                 setSavedProductId(product.id);
             }
 
-            if (form.mainPhotoUrl.trim()) {
-                const res = await fetch(`/api/products/${productId}/photo-url`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', ...authHeader() },
-                    body: JSON.stringify({ url: form.mainPhotoUrl.trim() }),
-                });
-                if (!res.ok) {
-                    const apiError = await readApiError(res, 'Nie udało się zapisać głównego zdjęcia.');
-                    throw new Error(apiError.message);
-                }
+            if (mainPhotoFile) {
+                const product = await uploadFile(
+                    `/api/products/${productId}/photo`,
+                    mainPhotoFile,
+                    'Nie udało się zapisać głównego zdjęcia.'
+                );
+                setForm(f => ({ ...f, mainPhotoUrl: product.photo || '' }));
+                setMainPhotoFile(null);
             }
 
-            for (const url of newGalleryUrls.filter(u => u.trim())) {
-                const res = await fetch(`/api/products/${productId}/image-url`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', ...authHeader() },
-                    body: JSON.stringify({ url: url.trim() }),
+            for (const row of newGalleryFiles.filter(r => r.file)) {
+                await uploadFile(
+                    `/api/products/${productId}/images`,
+                    row.file,
+                    'Nie udało się zapisać zdjęcia galerii.'
+                );
+                setNewGalleryFiles(rows => {
+                    const remaining = rows.filter(r => r.id !== row.id);
+                    return remaining.length > 0 ? remaining : [emptyGalleryRow()];
                 });
-                if (!res.ok) {
-                    const apiError = await readApiError(res, 'Nie udało się zapisać zdjęcia galerii.');
-                    throw new Error(apiError.message);
-                }
-                setNewGalleryUrls(urls => urls.filter(savedUrl => savedUrl.trim() !== url.trim()));
             }
 
             navigate(`/sklep/${productId}`);
@@ -258,15 +283,14 @@ function ProductFormPage() {
                     <section className="pf-section">
                         <h2 className="pf-section-title">Zdjęcia</h2>
                         <div className="pf-field">
-                            <label>Główne zdjęcie (URL z Supabase)</label>
+                            <label>Główne zdjęcie</label>
                             <input
-                                name="mainPhotoUrl"
-                                value={form.mainPhotoUrl}
-                                onChange={handleChange}
-                                placeholder="https://..."
+                                type="file"
+                                accept="image/*"
+                                onChange={e => setMainPhotoFile(e.target.files[0] || null)}
                             />
-                            {form.mainPhotoUrl && (
-                                <img src={form.mainPhotoUrl} alt="podgląd" className="pf-preview" />
+                            {(mainPhotoPreview || form.mainPhotoUrl) && (
+                                <img src={mainPhotoPreview || form.mainPhotoUrl} alt="podgląd" className="pf-preview" />
                             )}
                         </div>
 
@@ -289,21 +313,21 @@ function ProductFormPage() {
                         )}
 
                         <div className="pf-field">
-                            <label>Dodaj zdjęcia galerii (URL z Supabase)</label>
-                            {newGalleryUrls.map((url, i) => (
-                                <div key={i} className="pf-gallery-row">
+                            <label>Dodaj zdjęcia galerii</label>
+                            {newGalleryFiles.map(row => (
+                                <div key={row.id} className="pf-gallery-row">
                                     <input
-                                        value={url}
-                                        onChange={e => setGalleryUrl(i, e.target.value)}
-                                        placeholder="https://..."
+                                        type="file"
+                                        accept="image/*"
+                                        onChange={e => setGalleryFile(row.id, e.target.files[0] || null)}
                                     />
-                                    {newGalleryUrls.length > 1 && (
-                                        <button type="button" className="pf-remove-url" onClick={() => removeGalleryUrl(i)}>×</button>
+                                    {newGalleryFiles.length > 1 && (
+                                        <button type="button" className="pf-remove-url" onClick={() => removeGalleryFile(row.id)}>×</button>
                                     )}
                                 </div>
                             ))}
-                            <button type="button" className="pf-add-url" onClick={addGalleryUrl}>
-                                + Dodaj kolejny URL
+                            <button type="button" className="pf-add-url" onClick={addGalleryFile}>
+                                + Dodaj kolejne zdjęcie
                             </button>
                         </div>
                     </section>
