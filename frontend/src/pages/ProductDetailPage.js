@@ -5,8 +5,6 @@ import { useCart } from '../context/CartContext';
 import { readApiError } from '../apiErrors';
 import './ProductDetailPage.css';
 
-const imgSrc = url => url && (url.startsWith('http') ? url : `/api/images/${url}`);
-
 function ProductDetailPage() {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -125,7 +123,7 @@ function ProductDetailPage() {
                     <div className="detail-photo">
                         <div className="photo-viewer">
                             {activePhoto
-                                ? <img src={imgSrc(activePhoto)} alt={product.name} />
+                                ? <img src={activePhoto} alt={product.name} />
                                 : <div className="no-photo" />
                             }
                             {allPhotos.length > 1 && (
@@ -141,7 +139,7 @@ function ProductDetailPage() {
                                 {allPhotos.map(url => (
                                     <img
                                         key={url}
-                                        src={imgSrc(url)}
+                                        src={url}
                                         alt=""
                                         className={`gallery-thumb${activePhoto === url ? ' active' : ''}`}
                                         onClick={() => setActivePhoto(url)}

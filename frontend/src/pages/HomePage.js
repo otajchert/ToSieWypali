@@ -39,7 +39,7 @@ function HomePage() {
                                         {(() => {
                                             const src = product.photo || product.images?.[0]?.imageUrl;
                                             return src
-                                                ? <img src={src.startsWith('http') ? src : `/api/images/${src}`} alt={product.name} />
+                                                ? <img src={src} alt={product.name} />
                                                 : <div className="no-photo" />;
                                         })()}
                                     </div>

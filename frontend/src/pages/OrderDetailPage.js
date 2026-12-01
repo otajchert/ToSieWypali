@@ -5,8 +5,6 @@ import { getOrderStatusOptions } from '../orderStatuses';
 import { readApiError } from '../apiErrors';
 import './OrderDetailPage.css';
 
-const imgSrc = url => url && (url.startsWith('http') ? url : `/api/images/${url}`);
-
 function OrderDetailPage() {
     const { id } = useParams();
     const { user, authHeader } = useAuth();
@@ -147,7 +145,7 @@ function OrderDetailPage() {
                                 <div key={item.productId} className="od-item">
                                     <div className="od-item-photo">
                                         {item.productPhoto
-                                            ? <img src={imgSrc(item.productPhoto)} alt={item.productName} />
+                                            ? <img src={item.productPhoto} alt={item.productName} />
                                             : <div className="od-item-no-photo" />}
                                     </div>
                                     <Link to={`/sklep/${item.productId}`} className="od-item-name">

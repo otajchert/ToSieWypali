@@ -4,8 +4,6 @@ import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import './CartPage.css';
 
-const imgSrc = url => url && (url.startsWith('http') ? url : `/api/images/${url}`);
-
 function CartPage() {
     const { items, cartReady, removeItem, updateQty } = useCart();
     const { user } = useAuth();
@@ -148,7 +146,7 @@ function CartPage() {
                                 <div key={item.id || item.productId} className={`cart-item${item.qtyInStock === 0 ? ' cart-item--oos' : ''}`}>
                                     <div className="cart-item-photo">
                                         {item.photo
-                                            ? <img src={imgSrc(item.photo)} alt={item.name} />
+                                            ? <img src={item.photo} alt={item.name} />
                                             : <div className="cart-item-no-photo" />
                                         }
                                     </div>
