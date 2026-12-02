@@ -21,7 +21,7 @@ urls=$(sql -e "
     UNION
     SELECT image_url FROM product_image WHERE image_url LIKE '%supabase.co/storage/%'")
 
-while IFS= read -r url; do
+while IFS= read -r url <&3; do
     [ -z "$url" ] && continue
 
     file_name="${url##*/}"
@@ -32,6 +32,7 @@ while IFS= read -r url; do
     curl -fsSL "$url" -o "$tmp_dir/$new_name"
     chmod 644 "$tmp_dir/$new_name"
     docker cp "$tmp_dir/$new_name" "tsw-backend:/app/uploads/products/$new_name"
+    docker exec -u root tsw-backend chown appuser:appuser "/app/uploads/products/$new_name"
 
     old_sql=${url//\'/\'\'}
     new_url="/uploads/products/$new_name"
@@ -40,4 +41,4 @@ while IFS= read -r url; do
         UPDATE product_image SET image_url = '$new_url' WHERE image_url = '$old_sql';"
 
     echo "$url -> $new_url"
-done <<< "$urls"
+done 3<<< "$urls"
